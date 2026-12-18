@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Open in Messages</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f2f2f7; --card:#ffffff; --text:#1c1c1e; --muted:#6e6e73; --quote:#f2f2f7; --blue:#007aff; --btn2:#e5e5ea; --btn2text:#1c1c1e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#000000; --card:#1c1c1e; --text:#f5f5f7; --muted:#98989d; --quote:#2c2c2e; --blue:#0a84ff; --btn2:#2c2c2e; --btn2text:#f5f5f7; } }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif; -webkit-text-size-adjust:100%; }
+  .card { width:100%; max-width:440px; background:var(--card); border-radius:20px; padding:24px 20px; box-shadow:0 8px 30px rgba(0,0,0,.08); }
+  h1 { font-size:22px; margin:0 0 4px; text-align:center; }
+  .phone { text-align:center; color:var(--muted); font-size:16px; margin:0 0 18px; }
+  .quote { background:var(--quote); border-radius:14px; padding:14px 16px; font-size:17px; line-height:1.45; white-space:pre-wrap; word-wrap:break-word; margin:0 0 18px; }
+  a.primary, button.secondary { display:block; width:100%; border:0; border-radius:14px; padding:16px; font-size:18px; font-weight:600; text-align:center; text-decoration:none; cursor:pointer; font-family:inherit; }
+  a.primary { background:var(--blue); color:#fff; margin-bottom:10px; }
+  a.primary[aria-disabled="true"] { opacity:.4; pointer-events:none; }
+  button.secondary { background:var(--btn2); color:var(--btn2text); }
+  .note { color:var(--muted); font-size:13px; text-align:center; margin:16px 0 0; line-height:1.4; }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1 id="who">Text</h1>
+  <p class="phone" id="phone"></p>
+  <div class="quote" id="msg"></div>
+  <a id="openBtn" class="primary" href="#">Open in Messages</a>
+  <button id="copyBtn" class="secondary" type="button">Copy Message</button>
+  <p class="note">If Messages doesn't open, tap the Safari icon (bottom right) first.</p>
+</main>
+<script>
+(function () {
+  "use strict";
+  function params() {
+    var s = window.location.search || "";
+    if (!s || s === "?") {
+      var h = window.location.hash || "";
+      h = h.replace(/^#/, "");
+      if (h.indexOf("?") === 0) h = h.slice(1);
+      if (h.indexOf("=") !== -1) s = "?" + h;
+    }
+    return new URLSearchParams(s);
+  }
+  var p = params();
+  var rawTo = p.get("to") || "";
+  var body = p.get("body") || "";
+  var name = (p.get("name") || "").trim();
+
+  // Keep digits only, plus a leading "+" if present.
+  var cleaned = rawTo.replace(/[^\d+]/g, "");
+  var cleanTo = (cleaned.charAt(0) === "+" ? "+" : "") + cleaned.replace(/\+/g, "");
+
+  function formatPhone(n) {
+    var d = n.replace(/\D/g, "");
+    if (d.length === 11 && d.charAt(0) === "1") return "(" + d.slice(1, 4) + ") " + d.slice(4, 7) + "-" + d.slice(7);
+    if (d.length === 10) return "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6);
+    return n;
+  }
+
+  var smsUrl = "sms:" + cleanTo + (body ? "?&body=" + encodeURIComponent(body) : "");
+
+  var who = document.getElementById("who");
+  var phone = document.getElementById("phone");
+  var msg = document.getElementById("msg");
+  var openBtn = document.getElementById("openBtn");
+  var copyBtn = document.getElementById("copyBtn");
+
+  who.textContent = name || (cleanTo ? formatPhone(cleanTo) : "No recipient");
+  phone.textContent = name && cleanTo ? formatPhone(cleanTo) : "";
+  msg.textContent = body || "(No message text)";
+
+  if (cleanTo) {
+    openBtn.setAttribute("href", smsUrl);
+  } else {
+    openBtn.setAttribute("aria-disabled", "true");
+    openBtn.removeAttribute("href");
+    openBtn.textContent = "No phone number in link";
+  }
+
+  copyBtn.addEventListener("click", function () {
+    function done() { copyBtn.textContent = "Copied"; setTimeout(function () { copyBtn.textContent = "Copy Message"; }, 2000); }
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = body; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta); done();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(body).then(done, fallback);
+    } else { fallback(); }
+  });
+
+  if (cleanTo) {
+    setTimeout(function () { window.location.href = smsUrl; }, 200);
+  }
+})();
+</script>
+</body>
+</html>
